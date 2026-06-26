@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardware Store Enterprise (Secure Delete)</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #f1c40f;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --bg-light: #f4f6f7;
+            --card-bg: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: var(--bg-light); color: #333; }
+        
+        /* Premium Navigation Bar */
+        header { background-color: var(--primary); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .logo { color: var(--accent); font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
+        
+        /* Search Infrastructure */
+        .search-container { position: relative; width: 45%; }
+        .search-bar { width: 100%; padding: 12px 20px; border-radius: 25px; border: 2px solid #bdc3c7; font-size: 15px; outline: none; transition: all 0.3s ease; box-sizing: border-box; }
+        .search-bar:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(241, 196, 15, 0.4); }
+
+        /* Action Buttons */
+        .btn-group { display: flex; gap: 10px; }
+        .action-btn { border: none; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; }
+        .add-btn { background-color: var(--accent); color: var(--primary); }
+        .add-btn:hover { background-color: #df1b22; color: white; transform: translateY(-2px); }
+        .backup-btn { background-color: #34495e; color: #ecf0f1; }
+        .backup-btn:hover { background-color: #465c71; }
+
+        /* Showcase Grid */
+        .container { display: flex; flex-wrap: wrap; justify-content: center; padding: 40px 20px; min-height: 450px; gap: 25px; }
+        
+        /* Optimized Product Cards */
+        .product-card { 
+            position: relative; 
+            background: var(--card-bg); border: 1px solid #e2e8f0; padding: 20px; width: 280px; border-radius: 12px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            text-align: center; display: flex; flex-direction: column; justify-content: space-between;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+        .product-card:hover { transform: translateY(-10px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        
+        /* Protected Delete Button Style */
+        .delete-card-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(231, 76, 60, 0.85);
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0; 
+            transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease;
+            z-index: 10;
+        }
+        .product-card:hover .delete-card-btn { opacity: 1; } 
+        .delete-card-btn:hover { background: #c0392b; transform: scale(1.15); }
+
+        .img-container { width: 100%; height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 15px; border-radius: 8px; background: #fafafa; }
+        .product-card img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 0.5s ease; }
+        .product-card:hover img { transform: scale(1.06); }
+        
+        .product-title { font-size: 19px; font-weight: 700; margin: 10px 0; color: var(--primary); }
+        .product-desc { font-size: 13.5px; color: #4a5568; height: 55px; overflow: hidden; line-height: 1.4; margin-bottom: 15px; text-align: left; }
+        .price { color: var(--danger); font-size: 22px; font-weight: 800; margin-bottom: 15px; text-align: left; }
+        
+        .buy-btn { display: block; background-color: var(--success); color: white; padding: 12px; text-decoration: none; border-radius: 6px; font-weight: bold; transition: all 0.2s ease; }
+        .buy-btn:hover { background-color: #219653; }
+
+        /* Modal Architecture */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: all 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: var(--card-bg); padding: 35px; width: 420px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); transform: scale(0.9) translateY(-30px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); position: relative; }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+        .close-modal { position: absolute; top: 20px; right: 20px; font-size: 26px; cursor: pointer; color: #a0aec0; }
+        .close-modal:hover { color: var(--danger); }
+
+        .modal-content h2 { margin-top: 0; color: var(--primary); font-weight: 800; margin-bottom: 25px; }
+        .modal-content input, .modal-content textarea { width: 100%; padding: 12px; margin: 10px 0; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .modal-content input[type="file"] { border: 2px dashed #cbd5e1; padding: 20px; background: #f8fafc; cursor: pointer; }
+
+        .hidden { display: none !important; }
+        .shake { animation: shakeEffect 0.4s ease-in-out; border-color: var(--danger) !important; }
+
+        @keyframes shakeEffect {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">🔨 HardwareStore PRO</div>
+        
+        <div class="search-container">
+            <input type="text" id="searchBar" class="search-bar" placeholder="Search inventory..." onkeyup="filterProducts()">
+        </div>
+        
+        <div class="btn-group">
+            <button class="action-btn backup-btn" onclick="exportData()" title="Backup inventory data">💾 Export Catalog</button>
+            <button class="action-btn add-btn" onclick="openModal()">➕ Add Product</button>
+        </div>
+    </header>
+
+    <div class="container" id="productGrid"></div>
+
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            
+            <div id="passwordSection">
+                <h2>🔐 Identity Verification</h2>
+                <input type="password" id="adminPasswordInput" placeholder="Enter Administrative PIN">
+                <button class="action-btn add-btn" style="width:100%; justify-content:center; padding:12px;" onclick="verifyAdminPassword()">Verify Credentials</button>
+            </div>
+
+            <div id="formSection" class="hidden">
+                <h2>Publish New Asset</h2>
+                <input type="text" id="prodTitle" placeholder="Product Title">
+                <input type="text" id="prodPrice" placeholder="Price (e.g., Rs. 1,500)">
+                <textarea id="prodDesc" placeholder="Technical specifications..." rows="3"></textarea>
+                <input type="file" id="prodFile" accept="image/*">
+                <button class="action-btn add-btn" style="width:100%; justify-content:center; padding:12px;" onclick="addNewProduct()">Deploy to Storefront</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Master administrative control key 
+        const MASTER_PASSWORD = "admin"; 
+
+        const hardcodedProducts = [
+            { title: "12V Cordless Drill Set", price: "Rs. 8,500", img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?w=500", desc: "Includes 2 rechargeable batteries, variable speeds, and heavy case." },
+            { title: "Magnetic Screwdriver Set", price: "Rs. 1,850", img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=500", desc: "6 pieces of high-torque industrial chrome-vanadium steel drivers." }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('shopProducts')) || hardcodedProducts;
+
+        function renderProducts(catalog = products) {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+            
+            if (catalog.length === 0) {
+                grid.innerHTML = `<p style="color: #718096; font-size: 18px; margin-top: 60px;">Zero assets match the evaluation criteria.</p>`;
+                return;
+            }
+
+            catalog.forEach((product, index) => {
+                const masterIndex = products.indexOf(product);
+
+                grid.innerHTML += `
+                    <div class="product-card" style="animation-delay: ${index * 0.04}s">
+                        <button class="delete-card-btn" onclick="deleteProduct(${masterIndex})" title="Remove Item">&times;</button>
+                        
+                        <div class="img-container">
+                            <img src="${product.img}" alt="${product.title}" onerror="this.src='https://via.placeholder.com/240x180?text=No+Asset+Image'">
+                        </div>
+                        <div>
+                            <div class="product-title">${product.title}</div>
+                            <div class="product-desc">${product.desc}</div>
+                        </div>
+                        <div>
+                            <div class="price">${product.price}</div>
+                            <a href="https://wa.me/YOUR_PHONE_NUMBER?text=Inquiry regarding asset: ${encodeURIComponent(product.title)}" target="_blank" class="buy-btn">Submit Order via WhatsApp</a>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Secure Intercept Deletion Engine
+        function deleteProduct(index) {
+            if (index > -1) {
+                // Demands master password intercept challenge
+                const enteredPass = prompt("⚠️ Security Warning: Enter Administrative PIN to remove this asset:");
+                
+                if (enteredPass === null) return; // User cancelled prompt operation safely
+                
+                if (enteredPass === MASTER_PASSWORD) {
+                    const itemTitle = products[index].title;
+                    const confirmation = confirm(`Are you sure you want to permanently delete "${itemTitle}"?`);
+                    
+                    if (confirmation) {
+                        products.splice(index, 1);
+                        localStorage.setItem('shopProducts', JSON.stringify(products));
+                        renderProducts();
+                    }
+                } else {
+                    alert("❌ Access Denied: Invalid Administrative PIN.");
+                }
+            }
+        }
+
+        function openModal() { 
+            document.getElementById('passwordSection').classList.remove('hidden');
+            document.getElementById('formSection').classList.add('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('adminPasswordInput').classList.remove('shake');
+            document.getElementById('productModal').classList.add('active'); 
+        }
+        
+        function closeModal() { document.getElementById('productModal').classList.remove('active'); }
+
+        function verifyAdminPassword() {
+            const input = document.getElementById('adminPasswordInput');
+            if (input.value === MASTER_PASSWORD) {
+                input.classList.remove('shake');
+                document.getElementById('passwordSection').classList.add('hidden');
+                document.getElementById('formSection').classList.remove('hidden');
+            } else {
+                input.classList.remove('shake');
+                void input.offsetWidth; 
+                input.classList.add('shake');
+            }
+        }
+
+        function addNewProduct() {
+            const title = document.getElementById('prodTitle').value;
+            const price = document.getElementById('prodPrice').value;
+            const desc = document.getElementById('prodDesc').value;
+            const fileInput = document.getElementById('prodFile');
+
+            if (!title || !price) { alert('Data verification failed: Title and Price fields are mandatory.'); return; }
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) { executeCommit(title, price, desc, e.target.result); }
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                executeCommit(title, price, desc, "https://via.placeholder.com/240x180?text=No+Asset+Image");
+            }
+        }
+
+        function executeCommit(title, price, desc, img) {
+            products.push({ title, price, desc, img });
+            localStorage.setItem('shopProducts', JSON.stringify(products));
+            renderProducts();
+            
+            document.getElementById('prodTitle').value = '';
+            document.getElementById('prodPrice').value = '';
+            document.getElementById('prodDesc').value = '';
+            document.getElementById('prodFile').value = '';
+            closeModal();
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('searchBar').value.toLowerCase();
+            const compilation = products.filter(p => 
+                p.title.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query)
+            );
+            renderProducts(compilation);
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(products, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", "catalog_backup.json");
+            dlAnchorElem.click();
+            alert("Catalog data exported successfully!");
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
